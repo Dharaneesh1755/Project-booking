@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Bookings - TicketHive</title>
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+
+<body>
+  <div class="app-container">
+    <nav class="navbar">
+      <div class="logo">TicketHive</div>
+      <div class="nav-links">
+        <a href="/index.html">Events</a>
+        <a href="/bookings.html" class="active">My Bookings</a>
+        <span id="auth-section">
+          <!-- Injected via JS -->
+        </span>
+        <a href="/admin-login.html" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.4rem 0.8rem; margin-left: 10px;">Admin Login</a>
+      </div>
+    </nav>
+
+    <main class="content-wrapper" style="margin-top: 2rem;">
+      <div class="section-header">
+        <h2>My Bookings</h2>
+        <div class="section-line"></div>
+      </div>
+
+      <div id="list" class="bookings-list">
+        <div class="loading-spinner"></div>
+      </div>
+    </main>
+
+    <footer>
+      <p>&copy; 2025 TicketHive. All rights reserved.</p>
+    </footer>
+  </div>
+
+  <!-- Reuse main.js for auth check logic, but we need custom logic for bookings load. 
+         We'll inline the booking load script or make a separate one. 
+         Original reused nothing. I will put the booking load logic right here in a script tag or simple JS file.
+         But since I need auth check from main.js, I should include main.js? 
+         main.js calls loadEvents() automatically. I don't want that on bookings page. 
+         I will extract auth logic or or just copy it. It's small.
+    -->
+  <script>
+    async function checkAuth() {
+      try {
+        const res = await fetch('/api/me');
+        const data = await res.json();
+        const authSection = document.getElementById('auth-section');
+
+        if (data.user) {
+          authSection.innerHTML = `
+                        <span style="font-weight: 500; color: var(--text-main);">Hi, ${data.user.username}</span>
+                        <button onclick="logout()" class="btn btn-secondary" style="margin-left: 10px;">Logout</button>
+                    `;
+          loadBookings();
+        } else {
+          authSection.innerHTML = `
+                        <a href="/login.html" class="btn btn-secondary">Login</a>
+                        <a href="/signup.html" class="btn btn-primary" style="margin-left: 10px;">Sign Up</a>
+                    `;
+          document.getElementById('list').innerHTML = `
+                        <div class="text-center" style="margin-top: 2rem;">
+                            <p class="mb-4">Please log in to view your bookings.</p>
+                            <a href="/login.html" class="btn btn-primary">Login Now</a>
+                        </div>
+                    `;
+        }
+      } catch (err) {
+        console.error('Auth check failed', err);
+      }
+    }
+
+    async function logout() {
+      await fetch('/api/logout', { method: 'POST' });
+      window.location.href = '/index.html';
+    }
+
+    async function loadBookings() {
+      const list = document.getElementById('list');
+      try {
+        const res = await fetch('/api/bookings');
+        if (res.status === 401) return;
+
+        const data = await res.json();
+        if (!data || data.length === 0) {
+          list.innerHTML = '<div class="empty-state"><i class="fa-solid fa-ticket"></i><p>No bookings yet.</p></div>';
+          return;
+        }
+
+        list.innerHTML = data.map(b => {
+          const icon = b.mode === 'flight' ? 'fa-plane' : b.mode === 'train' ? 'fa-train' : 'fa-bus';
+          const date = new Date(b.dep_time).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+          const time = new Date(b.dep_time).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          const isCancelled = b.status === 'cancelled';
+          const isPending = b.status === 'pending';
+
+          let statusBadge = '';
+          let refundTimeline = '';
+          
+          if (isCancelled) {
+            statusBadge = `<div class="badge" style="background: #fee2e2; color: #991b1b; margin-bottom: 0.5rem; padding: 2px 8px; border-radius: 4px; font-size: 0.8rem; display: inline-block;">Cancelled</div>`;
+            
+            const rStatus = b.refund_status;
+            const reqDateObj = b.refund_requested_date ? new Date(b.refund_requested_date) : null;
+            const reqD = reqDateObj ? reqDateObj.toLocaleDateString() : 'Pending';
+            const proD = b.refund_processing_date ? new Date(b.refund_processing_date).toLocaleDateString() : '-';
+            const comD = b.refund_completed_date ? new Date(b.refund_completed_date).toLocaleDateString() : '-';
+            
+            // Calculate estimated date (7 days from requested date)
+            let estimateHtml = '';
+            if (rStatus !== 'completed' && reqDateObj) {
+                const estDate = new Date(reqDateObj);
+                estDate.setDate(estDate.getDate() + 7);
+                estimateHtml = `<div class="refund-estimate">Estimated Refund Date: ${estDate.toLocaleDateString()}</div>`;
+            } else if (rStatus === 'completed' && b.refund_completed_date) {
+                estimateHtml = `<div class="refund-completed-msg">Refund Completed on ${new Date(b.refund_completed_date).toLocaleDateString()}</div>`;
+            }
+
+            refundTimeline = `
+                <div class="refund-timeline">
+                    <div class="rt-step ${rStatus === 'requested' || rStatus === 'processing' || rStatus === 'completed' ? 'active' : ''}">
+                        <div class="rt-dot"></div>
+                        <div class="rt-label">Requested<br><small>${reqD}</small></div>
+                    </div>
+                    <div class="rt-line ${rStatus === 'processing' || rStatus === 'completed' ? 'active' : ''}"></div>
+                    <div class="rt-step ${rStatus === 'processing' || rStatus === 'completed' ? 'active' : ''}">
+                        <div class="rt-dot"></div>
+                        <div class="rt-label">Processing<br><small>${proD}</small></div>
+                    </div>
+                    <div class="rt-line ${rStatus === 'completed' ? 'active' : ''}"></div>
+                    <div class="rt-step ${rStatus === 'completed' ? 'active' : ''}">
+                        <div class="rt-dot"></div>
+                        <div class="rt-label">Refunded<br><small>${comD}</small></div>
+                    </div>
+                </div>
+                ${estimateHtml}
+            `;
+            if (rStatus === 'completed' && b.refund_amount !== null && b.refund_amount !== undefined) {
+                refundTimeline += `<div style="text-align:right; font-weight:600; color:#16a34a; font-size:0.85rem; margin-top:0.5rem">Refunded: ₹${b.refund_amount}</div>`;
+            } else if (b.refund_amount !== null && b.refund_amount !== undefined) {
+                refundTimeline += `<div style="text-align:right; font-weight:600; color:var(--text-light); font-size:0.85rem; margin-top:0.5rem">Expected Refund: ₹${b.refund_amount}</div>`;
+            }
+            
+          } else if (isPending) {
+            statusBadge = '<div class="badge" style="background: #fef3c7; color: #92400e; margin-bottom: 0.5rem; padding: 2px 8px; border-radius: 4px; font-size: 0.8rem; display: inline-block;">Pending Payment</div>';
+          } else {
+            statusBadge = '<div class="badge" style="background: #dcfce7; color: #166534; margin-bottom: 0.5rem; padding: 2px 8px; border-radius: 4px; font-size: 0.8rem; display: inline-block;">Confirmed</div>';
+          }
+
+          return `
+                    <div class="booking-history-item" style="${isCancelled ? 'opacity: 0.6; background: #f1f5f9;' : ''}">
+                        <div style="display: flex; gap: 1.5rem; align-items: center;">
+                            <div style="width: 40px; height: 40px; background: ${isCancelled ? '#cbd5e1' : '#e0f2fe'}; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: ${isCancelled ? '#64748b' : 'var(--primary)'};">
+                                <i class="fa-solid ${icon}"></i>
+                            </div>
+                            <div>
+                                <h3 style="font-size: 1.1rem; color: var(--secondary); margin-bottom: 0.3rem;">${b.operator}</h3>
+                                <p style="font-size: 0.95rem; font-weight: 600;">
+                                    ${b.from_city} <i class="fa-solid fa-arrow-right" style="font-size: 0.8rem; color: var(--text-light); margin: 0 5px;"></i> ${b.to_city}
+                                </p>
+                                <p style="font-size: 0.85rem; color: var(--text-light); margin-top: 5px;">
+                                    ${date} at ${time}
+                                </p>
+                                <div style="margin-top: 0.5rem; font-size: 0.8rem; background: ${isCancelled ? '#f1f5f9' : '#f8fafc'}; padding: 5px; border-radius: 4px; border: 1px dashed var(--border);">
+                                    <strong>Passenger:</strong> ${b.passenger_name || 'N/A'} (${b.passenger_age || '-'}, ${b.passenger_gender || '-'})<br>
+                                    <strong>ID:</strong> ${b.passenger_id_type || 'ID'}: ${b.passenger_id_number || '-'}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="text-right" style="display: flex; flex-direction: column; align-items: flex-end;">
+                             ${statusBadge}
+                             <div style="font-weight: 700; color: var(--secondary);">₹${b.price}</div>
+                             
+                             ${!isCancelled && isPending ?
+              `<a href="/payment.html?bookingId=${b.id}&amount=${b.price}" class="btn-primary" style="margin-top: 5px; font-size: 0.8rem; padding: 4px 10px; text-decoration: none; display: inline-block; border-radius: 4px;">Pay Now</a>`
+              : ''}
+
+                             ${!isCancelled && !isPending ?
+              `<button onclick="cancelBooking(${b.id})" style="margin-top: 5px; font-size: 0.8rem; color: #ef4444; border: 1px solid #ef4444; background: white; padding: 2px 8px; border-radius: 4px; cursor: pointer;">Cancel</button>`
+              : ''}
+              
+                            ${isCancelled ? refundTimeline : ''}
+                        </div>
+                    </div>
+                    `;
+        }).join('');
+      } catch (err) {
+        console.error(err);
+        list.innerHTML = '<p class="text-error text-center">Failed to load bookings.</p>';
+      }
+    }
+
+    async function cancelBooking(id) {
+      if (!confirm('Are you sure you want to cancel this ticket?')) return;
+
+      try {
+        const res = await fetch('/api/cancel', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ bookingId: id })
+        });
+        const data = await res.json();
+        if (data.success) {
+          const estDate = new Date();
+          estDate.setDate(estDate.getDate() + 7);
+          alert(`Ticket cancelled successfully.\nExpected Refund: ₹${data.refundAmount}\nEstimated Refund Date: ${estDate.toLocaleDateString()}`);
+          loadBookings();
+        } else {
+          alert('Failed to cancel: ' + data.error);
+        }
+      } catch (err) {
+        alert('Error cancelling ticket');
+      }
+    }
+    document.addEventListener('DOMContentLoaded', checkAuth);
+  </script>
+  <!-- Help Floating Button -->
+  <div class="help-fab" onclick="openHelpModal()">
+      <i class="fa-solid fa-circle-question" style="font-size: 1.5rem;"></i>
+      <span class="help-label">Need Help?</span>
+  </div>
+
+  <!-- Help Modal -->
+  <div id="help-modal" class="modal hidden">
+      <div class="modal-content" style="max-width: 600px;">
+          <span class="close-modal" onclick="closeHelpModal()">&times;</span>
+          <div class="help-content">
+              <i class="fa-solid fa-headset help-icon-large"></i>
+              <h2>How can we help?</h2>
+              <p>Our support team is available 24/7 to assist you with your travels.</p>
+              
+              <div class="help-options">
+                  <div class="help-card">
+                      <i class="fa-solid fa-phone"></i>
+                      <h4>Call Us</h4>
+                      <p>+91 1800-TRAVEL-TN</p>
+                  </div>
+                  <div class="help-card">
+                      <i class="fa-solid fa-envelope"></i>
+                      <h4>Email Support</h4>
+                      <p>support@traveltn.com</p>
+                  </div>
+                  <div class="help-card">
+                      <i class="fa-solid fa-comment-dots"></i>
+                      <h4>Live Chat</h4>
+                      <p>Typical response: < 5 mins</p>
+                  </div>
+                  <div class="help-card">
+                      <i class="fa-solid fa-book"></i>
+                      <h4>Travel Guides</h4>
+                      <p>Browse our FAQ & Docs</p>
+                  </div>
+              </div>
+          </div>
+      </div>
+  </div>
+
+  <script>
+    function openHelpModal() {
+      document.getElementById('help-modal').classList.remove('hidden');
+    }
+    function closeHelpModal() {
+      document.getElementById('help-modal').classList.add('hidden');
+    }
+  </script>
+</body>
+
+</html>

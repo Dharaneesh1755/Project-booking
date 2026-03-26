@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Event Details - TicketHive</title>
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+
+<body>
+  <div class="app-container">
+    <nav class="navbar">
+      <div class="logo">TicketHive</div>
+      <div class="nav-links">
+        <a href="/index.html">Events</a>
+        <a href="/bookings.html">My Bookings</a>
+        <span id="auth-section"></span>
+      </div>
+    </nav>
+
+    <main class="content-wrapper" style="margin-top: 4rem;">
+      <div id="event-container" class="form-container" style="max-width: 800px; padding: 0; overflow: hidden;">
+        <!-- Content loaded via JS -->
+        <div class="loading-spinner"></div>
+      </div>
+    </main>
+
+    <footer>
+      <p>&copy; 2025 TicketHive. All rights reserved.</p>
+    </footer>
+  </div>
+
+  <script src="/event.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment - Travel Booking</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .payment-container {
+            max-width: 500px;
+            margin: 50px auto;
+            padding: 20px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 8px;
+            box-sizing: border-box;
+        }
+
+        .btn-pay {
+            width: 100%;
+            padding: 10px;
+            background-color: #28a745;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .btn-pay:hover {
+            background-color: #218838;
+        }
+
+        #booking-summary {
+            margin-bottom: 20px;
+            padding: 10px;
+            background-color: #f8f9fa;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+
+<body>
+    <nav>
+        <div class="logo">Travel Booking</div>
+        <div class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="bookings.html">My Bookings</a>
+            <a href="#" onclick="logout()">Logout</a>
+        </div>
+    </nav>
+
+    <div class="payment-container">
+        <h2>Complete Payment</h2>
+        <div id="booking-summary">
+            <!-- Details loaded via JS -->
+            <p>Loading booking details...</p>
+        </div>
+
+        <form id="payment-form">
+            <div class="form-group">
+                <label>Card Number</label>
+                <input type="text" placeholder="1234 5678 1234 5678" required>
+            </div>
+            <div class="form-group">
+                <label>Expiry Date</label>
+                <input type="text" placeholder="MM/YY" required>
+            </div>
+            <div class="form-group">
+                <label>CVV</label>
+                <input type="password" placeholder="123" required>
+            </div>
+            <div class="form-group">
+                <label>Card Holder Name</label>
+                <input type="text" placeholder="John Doe" required>
+            </div>
+
+            <button type="submit" class="btn-pay">Pay Now</button>
+        </form>
+    </div>
+
+    <script src="main.js"></script>
+    <script>
+        // Simple logic to extract params and handle payment submission
+        document.addEventListener('DOMContentLoaded', async () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const bookingId = urlParams.get('bookingId');
+            const amount = urlParams.get('amount');
+
+            if (!bookingId || !amount) {
+                document.getElementById('booking-summary').innerHTML = '<p style="color:red">Invalid Booking Details</p>';
+                return;
+            }
+
+            document.getElementById('booking-summary').innerHTML = `
+                <p><strong>Booking ID:</strong> ${bookingId}</p>
+                <p><strong>Amount to Pay:</strong> ₹${amount}</p>
+             `;
+
+            document.getElementById('payment-form').addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const btn = e.target.querySelector('button');
+                btn.disabled = true;
+                btn.textContent = 'Processing...';
+
+                try {
+                    const res = await fetch('/api/pay', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            bookingId: bookingId,
+                            amount: amount,
+                            paymentMethod: 'Credit Card' // Mocked
+                        })
+                    });
+                    const data = await res.json();
+                    if (data.success) {
+                        alert('Payment Successful! Transaction ID: ' + data.transactionId);
+                        window.location.href = 'bookings.html';
+                    } else {
+                        alert('Payment Failed: ' + data.error);
+                        btn.disabled = false;
+                        btn.textContent = 'Pay Now';
+                    }
+                } catch (err) {
+                    alert('Error processing payment');
+                    console.error(err);
+                    btn.disabled = false;
+                    btn.textContent = 'Pay Now';
+                }
+            });
+        });
+    </script>
+    <!-- Help Floating Button -->
+    <div class="help-fab" onclick="openHelpModal()">
+        <i class="fa-solid fa-circle-question" style="font-size: 1.5rem;"></i>
+        <span class="help-label">Need Help?</span>
+    </div>
+
+    <!-- Help Modal -->
+    <div id="help-modal" class="modal hidden">
+        <div class="modal-content" style="max-width: 600px;">
+            <span class="close-modal" onclick="closeHelpModal()">&times;</span>
+            <div class="help-content">
+                <i class="fa-solid fa-headset help-icon-large"></i>
+                <h2>Payment Support</h2>
+                <p>Having trouble with your payment? Our team is here to help.</p>
+                
+                <div class="help-options">
+                    <div class="help-card">
+                        <i class="fa-solid fa-phone"></i>
+                        <h4>Payments Desk</h4>
+                        <p>+91 1800-PAY-TN</p>
+                    </div>
+                    <div class="help-card">
+                        <i class="fa-solid fa-envelope"></i>
+                        <h4>Billing Email</h4>
+                        <p>billing@traveltn.com</p>
+                    </div>
+                    <div class="help-card">
+                        <i class="fa-solid fa-shield-halved"></i>
+                        <h4>Safe Payment</h4>
+                        <p>Verify transaction</p>
+                    </div>
+                    <div class="help-card">
+                        <i class="fa-solid fa-circle-info"></i>
+                        <h4>Payment FAQ</h4>
+                        <p>Common issues</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function openHelpModal() {
+            document.getElementById('help-modal').classList.remove('hidden');
+        }
+        function closeHelpModal() {
+            document.getElementById('help-modal').classList.add('hidden');
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Login - TicketHive</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <nav class="navbar">
+            <div class="logo">TicketHive Admin</div>
+            <div class="nav-links">
+                <a href="/index.html">Back to Main Site</a>
+            </div>
+        </nav>
+
+        <main class="content-wrapper" style="display: flex; align-items: center; justify-content: center; min-height: calc(100vh - 80px);">
+            <div class="form-container" style="margin: 0; width: 100%; max-width: 400px;">
+                <h2 style="text-align: center; margin-bottom: 2rem; color: var(--secondary);">Operator Login</h2>
+
+                <form id="adminLoginForm">
+                    <div class="form-group">
+                        <label>Username</label>
+                        <input name="username" class="form-control" placeholder="Admin username" required />
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input name="password" type="password" class="form-control" placeholder="Password" required />
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.8rem; margin-top: 1rem;">Sign In</button>
+                </form>
+
+                <div id="msg" class="text-center" style="margin-top: 1rem; color: #dc2626; font-size: 0.9rem; min-height: 1.5rem;"></div>
+            </div>
+        </main>
+    </div>
+
+    <script src="/admin-login.js"></script>
+</body>
+
+</html>

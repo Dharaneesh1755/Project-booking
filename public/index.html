@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Travel TN - Discover Tamil Nadu</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <nav class="navbar">
+            <div class="logo"><i class="fa-solid fa-map-location-dot"></i> Travel TN</div>
+            <div class="nav-links">
+                <a href="/index.html" class="active">Search</a>
+                <a href="/bookings.html">My Trips</a>
+                <span id="auth-section">
+                    <!-- Injected via JS -->
+                </span>
+                <a href="/admin-login.html" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.4rem 0.8rem; margin-left: 10px;">Admin Login</a>
+            </div>
+        </nav>
+
+        <header class="hero-travel">
+            <div class="hero-content">
+                <h1>Explore Tamil Nadu</h1>
+                <p>Seamless booking for Buses, Trains, and Flights across the state.</p>
+
+                <div class="search-box">
+                    <div class="search-tabs">
+                        <button class="tab active" onclick="setMode('bus', this)"><i class="fa-solid fa-bus"></i> Bus</button>
+                        <button class="tab" onclick="setMode('train', this)"><i class="fa-solid fa-train"></i> Train</button>
+                        <button class="tab" onclick="setMode('flight', this)"><i class="fa-solid fa-plane"></i> Flight</button>
+                    </div>
+                    <form id="searchForm" class="search-form">
+                        <input type="hidden" id="mode" name="mode" value="bus">
+
+                        <div class="form-group">
+                            <label>From</label>
+                            <select id="from" name="from" required class="form-control">
+                                <option value="" disabled selected>Select Origin</option>
+                                <!-- Populated by JS -->
+                            </select>
+                        </div>
+
+                        <div class="swap-icon">
+                            <i class="fa-solid fa-right-left"></i>
+                        </div>
+
+                        <div class="form-group">
+                            <label>To</label>
+                            <select id="to" name="to" required class="form-control">
+                                <option value="" disabled selected>Select Destination</option>
+                                <!-- Populated by JS -->
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Date</label>
+                            <input type="date" id="date" name="date" required class="form-control" min="">
+                        </div>
+
+                        <button type="submit" class="btn btn-primary search-btn">
+                            Search
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </header>
+
+        <main class="content-wrapper">
+            <div id="results-header" class="section-header hidden">
+                <h2>Available Trips</h2>
+                <div class="section-line"></div>
+            </div>
+
+            <div id="results" class="results-list">
+                <!-- Results loaded via JS -->
+                <div class="empty-state">
+                    <i class="fa-solid fa-suitcase-rolling"></i>
+                    <p>Enter your trip details above to find the best travel options.</p>
+                </div>
+            </div>
+        </main>
+
+        <footer>
+            <p>&copy; 2025 Travel TN. focused on Tamil Nadu Tourism.</p>
+        </footer>
+    </div>
+
+    <div id="booking-modal" class="modal hidden">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal()">&times;</span>
+            <div id="modal-header" style="margin-bottom: 1.5rem; border-bottom: 2px solid var(--primary); padding-bottom: 1rem;">
+                <h2 style="font-size: 1.4rem; color: var(--secondary); margin-bottom: 0.5rem;">Confirm Your Booking</h2>
+                <div id="booking-details" style="font-size: 0.95rem; color: var(--text-light); line-height: 1.4;"></div>
+            </div>
+
+            <!-- Dynamic Selection Area (Seat Map or Train Prefs) -->
+            <div id="dynamic-selection-section">
+                <div class="seat-selection-area hidden" id="seat-selection-area" style="margin-bottom: 1.5rem;">
+                    <h3 style="font-size: 1rem; margin-bottom: 0.8rem; color: var(--secondary); display: flex; align-items: center; gap: 0.5rem;">
+                        <i class="fa-solid fa-chair"></i> Select Seats
+                    </h3>
+                    <div id="seat-map" class="seat-map"></div>
+                    <div style="margin-top: 0.8rem; font-size: 0.9rem; color: var(--text-light); background: #f8fafc; padding: 0.5rem; border-radius: 6px; border-left: 4px solid var(--primary);">
+                        Selected: <span id="selected-seats-display" style="font-weight: 600; color: var(--primary);">None</span>
+                    </div>
+                </div>
+
+                <div class="train-preference-area hidden" id="train-pref-area" style="margin-bottom: 1.5rem; background: #f8fafc; padding: 1rem; border-radius: 12px; border: 1px solid var(--border);">
+                    <h3 style="font-size: 1rem; margin-bottom: 0.8rem; color: var(--secondary); display: flex; align-items: center; gap: 0.5rem;">
+                        <i class="fa-solid fa-sliders"></i> Train Preferences
+                    </h3>
+                    <div class="form-group" style="margin-bottom: 0.8rem;">
+                        <label style="display:block; font-size: 0.8rem; font-weight: 600; color: var(--text-light);">Travel Class</label>
+                        <select id="t_class" class="form-control" onchange="updateTrainPrefOptions()">
+                            <option value="Sleeper">Sleeper (SL)</option>
+                            <option value="2S">Second Sitting (2S)</option>
+                            <option value="CC">AC Chair Car (CC)</option>
+                            <option value="AC">AC 3 Tier / 2 Tier (AC)</option>
+                        </select>
+                    </div>
+                    <div id="berth-pref-group">
+                        <div class="form-group" style="margin-bottom: 0.8rem;">
+                            <label style="display:block; font-size: 0.8rem; font-weight: 600; color: var(--text-light);">Berth Preference</label>
+                            <select id="t_berth" class="form-control">
+                                <option value="No Preference">No Preference</option>
+                                <option value="Lower">Lower Berth</option>
+                                <option value="Middle">Middle Berth</option>
+                                <option value="Upper">Upper Berth</option>
+                                <option value="Side Lower">Side Lower</option>
+                                <option value="Side Upper">Side Upper</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div id="seat-pref-group" class="hidden">
+                        <div class="form-group" style="margin-bottom: 0.8rem;">
+                            <label style="display:block; font-size: 0.8rem; font-weight: 600; color: var(--text-light);">Seat Preference</label>
+                            <select id="t_seat" class="form-control">
+                                <option value="No Preference">No Preference</option>
+                                <option value="Window">Window Seat</option>
+                                <option value="Aisle">Aisle Seat</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flight-preference-area hidden" id="flight-pref-area" style="margin-bottom: 1.5rem; background: #eff6ff; padding: 1rem; border-radius: 12px; border: 1px solid var(--border);">
+                    <h3 style="font-size: 1rem; margin-bottom: 0.8rem; color: var(--secondary); display: flex; align-items: center; gap: 0.5rem;">
+                        <i class="fa-solid fa-plane-up"></i> Flight Preferences
+                    </h3>
+                    <div class="form-group" style="margin-bottom: 0.8rem;">
+                        <label style="display:block; font-size: 0.8rem; font-weight: 600; color: var(--text-light);">Cabin Class</label>
+                        <select id="f_class" class="form-control" onchange="updateFlightPrice()">
+                            <option value="Economy">Economy</option>
+                            <option value="Business">Business</option>
+                            <option value="First Class">First Class</option>
+                        </select>
+                    </div>
+                    <div id="flight-price-info" style="margin-top: 0.5rem; font-size: 0.9rem; color: var(--primary); font-weight: 600;">
+                        Price per seat: ₹<span id="flight-seat-price">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Passenger Details -->
+            <div class="passenger-form" style="margin-bottom: 1.5rem;">
+                <h3 style="font-size: 1rem; margin-bottom: 1rem; color: var(--secondary);">Passenger Information</h3>
+                <div class="form-group" style="margin-bottom: 0.8rem;">
+                    <label style="display:block; font-size: 0.8rem; font-weight: 600; color: var(--text-light);">Full Name</label>
+                    <input type="text" id="p_name" class="form-control" placeholder="Enter traveler's name" required>
+                </div>
+                <div style="display: flex; gap: 1rem; margin-bottom: 0.8rem;">
+                    <div class="form-group" style="flex: 1;">
+                        <label style="display:block; font-size: 0.8rem; font-weight: 600; color: var(--text-light);">Age</label>
+                        <input type="number" id="p_age" class="form-control" placeholder="Age" required min="1" max="120">
+                    </div>
+                    <div class="form-group" style="flex: 1;">
+                        <label style="display:block; font-size: 0.8rem; font-weight: 600; color: var(--text-light);">Gender</label>
+                        <select id="p_gender" class="form-control">
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group" style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div>
+                        <label style="display:block; font-size: 0.8rem; font-weight: 600; color: var(--text-light);">ID Type</label>
+                        <select id="p_id_type" class="form-control">
+                            <option value="Aadhaar Card">Aadhaar Card</option>
+                            <option value="PAN Card">PAN Card</option>
+                            <option value="Passport">Passport</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="display:block; font-size: 0.8rem; font-weight: 600; color: var(--text-light);">ID Number</label>
+                        <input type="text" id="p_id_num" class="form-control" placeholder="ID No." required>
+                    </div>
+                </div>
+            </div>
+
+            <div id="booking-msg" style="margin-bottom: 1rem;"></div>
+
+            <div class="booking-actions" id="booking-actions-qty" style="display: flex; align-items: center; justify-content: space-between; background: #fff; padding-top: 1rem; border-top: 1px solid var(--border);">
+                <div style="display: flex; align-items: center; gap: 0.6rem;">
+                    <label style="font-weight: 600; color: var(--text-light);">Qty:</label>
+                    <input type="number" id="qty" value="1" min="1" max="10" class="form-control" style="width: 70px;">
+                </div>
+                <div style="text-align: right;">
+                    <div style="font-size: 0.85rem; color: var(--text-light);">Total Payable</div>
+                    <div style="font-size: 1.25rem; font-weight: 700; color: var(--secondary);">₹<span id="totalPrice">0</span></div>
+                </div>
+            </div>
+            
+            <button id="confirmBookBtn" onclick="bookTrip()" class="btn btn-primary" style="width: 100%; margin-top: 1rem; padding: 1rem; font-size: 1.1rem; border-radius: 12px; box-shadow: 0 4px 12px rgba(217, 70, 239, 0.3);">
+                Book Ticket Now
+            </button>
+        </div>
+    </div>
+    </div>
+
+    <!-- Help Floating Button -->
+    <div class="help-fab" onclick="openHelpModal()">
+        <i class="fa-solid fa-circle-question"></i>
+        <span class="help-label">Need Help?</span>
+    </div>
+
+    <!-- Help Modal -->
+    <div id="help-modal" class="modal hidden">
+        <div class="modal-content" style="max-width: 600px;">
+            <span class="close-modal" onclick="closeHelpModal()">&times;</span>
+            <div class="help-content">
+                <i class="fa-solid fa-headset help-icon-large"></i>
+                <h2>How can we help?</h2>
+                <p>Our support team is available 24/7 to assist you with your travels.</p>
+                
+                <div class="help-options">
+                    <div class="help-card">
+                        <i class="fa-solid fa-phone"></i>
+                        <h4>Call Us</h4>
+                        <p>+91 1800-TRAVEL-TN</p>
+                    </div>
+                    <div class="help-card">
+                        <i class="fa-solid fa-envelope"></i>
+                        <h4>Email Support</h4>
+                        <p>support@traveltn.com</p>
+                    </div>
+                    <div class="help-card">
+                        <i class="fa-solid fa-comment-dots"></i>
+                        <h4>Live Chat</h4>
+                        <p>Typical response: < 5 mins</p>
+                    </div>
+                    <div class="help-card">
+                        <i class="fa-solid fa-book"></i>
+                        <h4>Travel Guides</h4>
+                        <p>Browse our FAQ & Docs</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/main.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign Up - TicketHive</title>
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+
+<body>
+  <div class="app-container">
+    <nav class="navbar">
+      <div class="logo">TicketHive</div>
+      <div class="nav-links">
+        <a href="/index.html">Events</a>
+        <a href="/login.html" class="btn btn-secondary" style="padding: 0.5rem 1rem; font-size: 0.9rem;">Login</a>
+        <a href="/admin-login.html" class="btn btn-secondary" style="font-size: 0.85rem; padding: 0.4rem 0.8rem; margin-left: 10px;">Admin Login</a>
+      </div>
+    </nav>
+
+    <main class="content-wrapper" style="display: flex; align-items: center; justify-content: center;">
+      <div class="form-container" style="margin: 0; width: 100%;">
+        <h2 style="text-align: center; margin-bottom: 2rem; color: var(--secondary);">Create Account</h2>
+
+        <form id="signupForm">
+          <div class="form-group">
+            <label>Username</label>
+            <input name="username" class="form-control" placeholder="Choose a username" required />
+          </div>
+          <div class="form-group">
+            <label>Password</label>
+            <input name="password" type="password" class="form-control" placeholder="Choose a password" required />
+          </div>
+          <button type="submit" class="btn btn-primary" style="width: 100%; padding: 0.8rem;">Sign Up</button>
+        </form>
+
+        <div id="msg" class="text-center" style="margin-top: 1rem; min-height: 1.5rem;"></div>
+
+        <p class="text-center" style="margin-top: 2rem; color: var(--text-light); font-size: 0.9rem;">
+          Already have an account? <a href="/login.html" style="color: var(--primary); font-weight: 600;">Login</a>
+        </p>
+      </div>
+    </main>
+  </div>
+
+  <script src="/auth.js"></script>
+  <!-- Help Floating Button -->
+  <div class="help-fab" onclick="openHelpModal()">
+      <i class="fa-solid fa-circle-question" style="font-size: 1.5rem;"></i>
+      <span class="help-label">Need Help?</span>
+  </div>
+
+  <!-- Help Modal -->
+  <div id="help-modal" class="modal hidden">
+      <div class="modal-content" style="max-width: 600px;">
+          <span class="close-modal" onclick="closeHelpModal()">&times;</span>
+          <div class="help-content">
+              <i class="fa-solid fa-headset help-icon-large"></i>
+              <h2>Signup Support</h2>
+              <p>Need help creating an account?</p>
+              
+              <div class="help-options">
+                  <div class="help-card">
+                      <i class="fa-solid fa-user-plus"></i>
+                      <h4>New Account</h4>
+                      <p>Step-by-step guide</p>
+                  </div>
+                  <div class="help-card">
+                      <i class="fa-solid fa-envelope"></i>
+                      <h4>Verification</h4>
+                      <p>Email issues</p>
+                  </div>
+              </div>
+          </div>
+      </div>
+  </div>
+
+  <script>
+      function openHelpModal() {
+          document.getElementById('help-modal').classList.remove('hidden');
+      }
+      function closeHelpModal() {
+          document.getElementById('help-modal').classList.add('hidden');
+      }
+  </script>
+</body>
+
+</html>

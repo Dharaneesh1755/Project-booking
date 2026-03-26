@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - TicketHive</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+    <style>
+        .dashboard-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 280px;
+            background: var(--secondary);
+            color: white;
+            padding: 2rem 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            padding: 0 2rem;
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-item {
+            padding: 1rem 2rem;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            color: #cbd5e1;
+            transition: all 0.2s;
+            cursor: pointer;
+            border-left: 4px solid transparent;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            background: rgba(255, 255, 255, 0.05);
+            color: white;
+            border-left-color: var(--primary);
+        }
+
+        .main-content {
+            flex: 1;
+            background: #f8fafc;
+            padding: 2rem;
+            overflow-y: auto;
+        }
+
+        .header-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .header-bar h1 {
+            font-size: 1.8rem;
+            color: var(--text-main);
+        }
+
+        .admin-profile {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 500;
+            background: white;
+            padding: 0.5rem 1rem;
+            border-radius: 50px;
+            box-shadow: var(--shadow);
+        }
+
+        .filters-container {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            margin-bottom: 2rem;
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+
+        .table-container {
+            background: white;
+            border-radius: 16px;
+            box-shadow: var(--shadow);
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            white-space: nowrap;
+        }
+
+        th, td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        th {
+            background: #f1f5f9;
+            font-weight: 600;
+            color: var(--text-light);
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            letter-spacing: 0.5px;
+        }
+
+        tr:hover {
+            background: #f8fafc;
+        }
+
+        .badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .badge.confirmed { background: #dcfce7; color: #16a34a; }
+        .badge.pending { background: #fef9c3; color: #ca8a04; }
+        .badge.cancelled { background: #fee2e2; color: #dc2626; }
+        
+        .badge.refund-processed { background: #dbeafe; color: #2563eb; }
+        .badge.refund-pending { background: #ffedd5; color: #ea580c; }
+        .badge.refund-none { background: #f1f5f9; color: #64748b; }
+
+        .btn-action {
+            padding: 0.4rem 0.8rem;
+            font-size: 0.8rem;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="dashboard-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-logo">
+                🎫 TicketHive Admin
+            </div>
+            <div class="nav-item active" data-view="bookings" onclick="switchTab('bookings')">
+                <span>📋 Bookings</span>
+            </div>
+            <div class="nav-item" id="nav-operators" data-view="operators" style="display:none;" onclick="switchTab('operators')">
+                <span>👥 Manage Operators</span>
+            </div>
+            <div class="nav-item" id="logoutBtn" style="margin-top: auto;">
+                <span>🚪 Logout</span>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="header-bar">
+                <h1 id="pageTitle">Customer Bookings</h1>
+                <div class="admin-profile" id="adminProfile">
+                    👤 <span id="adminName">Loading...</span> (<span id="adminType" style="color:var(--text-light);font-size:0.8rem;"></span>)
+                </div>
+            </div>
+
+            <div id="view-bookings">
+                <!-- Filters -->
+                <div class="filters-container">
+                    <div class="form-group" style="flex: 2; margin-bottom: 0;">
+                        <label>Search (Booking ID or Name)</label>
+                        <input type="text" id="searchInput" class="form-control" placeholder="Search...">
+                    </div>
+                    <div class="form-group" style="flex: 1; margin-bottom: 0;">
+                        <label>Date</label>
+                        <input type="date" id="dateFilter" class="form-control">
+                    </div>
+                    <div class="form-group" style="flex: 1; margin-bottom: 0;">
+                        <label>Travel Type</label>
+                        <select id="typeFilter" class="form-control">
+                            <option value="all">All</option>
+                            <option value="flight">Flight</option>
+                            <option value="bus">Bus</option>
+                            <option value="train">Train</option>
+                        </select>
+                    </div>
+                    <button id="exportCsvBtn" class="btn btn-secondary" style="height: 48px; border-color: var(--primary); color: var(--primary);">Export CSV</button>
+                </div>
+
+                <!-- Table -->
+                <div class="table-container">
+                    <table id="bookingsTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Customer</th>
+                                <th>Travel Details</th>
+                                <th>Route</th>
+                                <th>Date / Time</th>
+                                <th>Seats / Qty</th>
+                                <th>Booking Status</th>
+                                <th>Refund Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bookingsTableBody">
+                            <tr><td colspan="9" style="text-align:center; padding: 2rem;">Loading bookings...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Operators View -->
+            <div id="view-operators" style="display:none;">
+                <div class="filters-container">
+                    <h3 style="width:100%; margin-bottom:1rem; font-size:1.1rem; color:var(--text-main);">Add New Operator Admin</h3>
+                    <form id="addOperatorForm" style="display:flex; gap:1rem; align-items:flex-end; width:100%;">
+                        <div class="form-group" style="flex:1; margin-bottom:0;">
+                            <label>Username</label>
+                            <input type="text" id="op_username" class="form-control" required>
+                        </div>
+                        <div class="form-group" style="flex:1; margin-bottom:0;">
+                            <label>Password</label>
+                            <input type="password" id="op_password" class="form-control" required>
+                        </div>
+                        <div class="form-group" style="flex:1; margin-bottom:0;">
+                            <label>Travel Agency Name</label>
+                            <input type="text" id="op_name" class="form-control" required placeholder="e.g. IndiGo">
+                        </div>
+                        <button type="submit" class="btn btn-primary" style="height:48px;">Add Operator</button>
+                    </form>
+                </div>
+                
+                <div class="table-container">
+                    <table id="operatorsTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Username</th>
+                                <th>Travel Agency Scope</th>
+                            </tr>
+                        </thead>
+                        <tbody id="operatorsTableBody">
+                            <tr><td colspan="3" style="text-align:center; padding: 2rem;">Loading operators...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Refund Modal -->
+    <div id="refundModal" class="modal hidden">
+        <div class="modal-content" style="max-width: 400px; padding: 2.5rem;">
+            <span class="close-modal" id="closeRefundModal">&times;</span>
+            <h2 style="margin-bottom: 1.5rem; text-align: center;">Process Refund</h2>
+            <div style="margin-bottom: 1.5rem; font-size: 0.95rem; color: var(--text-main);">
+                <p><strong>Booking ID:</strong> <span id="r_bookingId"></span></p>
+                <p><strong>Customer:</strong> <span id="r_passenger"></span></p>
+                <p><strong>Total Paid:</strong> $<span id="r_price"></span></p>
+            </div>
+            
+            <form id="refundForm">
+                <div class="form-group" style="margin-bottom: 1rem;">
+                    <label>Action</label>
+                    <select id="refundStatusSelect" class="form-control" required>
+                        <option value="processing">Mark as Processing</option>
+                        <option value="completed">Complete Refund</option>
+                    </select>
+                </div>
+                <div class="form-group" id="refundAmountGroup">
+                    <label>Refund Amount ($)</label>
+                    <input type="number" id="refundAmount" class="form-control" step="0.01">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">Confirm Update</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Seat Map View Modal -->
+    <div id="seatModal" class="modal hidden">
+        <div class="modal-content">
+            <span class="close-modal" id="closeSeatModal">&times;</span>
+            <h2 style="margin-bottom: 1.5rem; text-align: center;">Booked Seats</h2>
+            <p style="text-align: center; margin-bottom: 1rem; color: var(--text-light);">Seats booked for this reservation</p>
+            <div id="seatMapDisplay" class="seat-map">
+                <!-- Seats injected here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Help Floating Button -->
+    <div class="help-fab" onclick="openHelpModal()">
+        <i class="fa-solid fa-circle-question" style="font-size: 1.5rem;"></i>
+        <span class="help-label">Need Help?</span>
+    </div>
+
+    <!-- Help Modal -->
+    <div id="help-modal" class="modal hidden">
+        <div class="modal-content" style="max-width: 600px;">
+            <span class="close-modal" onclick="closeHelpModal()">&times;</span>
+            <div class="help-content">
+                <i class="fa-solid fa-headset help-icon-large"></i>
+                <h2>Admin Support</h2>
+                <p>Need help managing bookings or operators? Our specialized admin support is here.</p>
+                
+                <div class="help-options">
+                    <div class="help-card">
+                        <i class="fa-solid fa-phone"></i>
+                        <h4>Priority Line</h4>
+                        <p>+91 1800-ADMIN-TN</p>
+                    </div>
+                    <div class="help-card">
+                        <i class="fa-solid fa-envelope"></i>
+                        <h4>Technical Email</h4>
+                        <p>ops-support@traveltn.com</p>
+                    </div>
+                    <div class="help-card">
+                        <i class="fa-solid fa-terminal"></i>
+                        <h4>SysAdmin Chat</h4>
+                        <p>Direct line to IT team</p>
+                    </div>
+                    <div class="help-card">
+                        <i class="fa-solid fa-file-invoice"></i>
+                        <h4>Admin Manual</h4>
+                        <p>Operations Guideline</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/admin-dashboard.js"></script>
+</body>
+
+</html>
